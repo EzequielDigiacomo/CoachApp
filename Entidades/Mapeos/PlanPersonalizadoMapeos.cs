@@ -83,6 +83,7 @@ namespace Entidades.Mapeos
             Id = cache.ExternoId,
             Nombre = cache.Nombre,
             Categoria = cache.Categoria,
+            CategoriaId = null,
             Musculos = cache.Musculos,
             Equipamiento = cache.Equipamiento,
             ImagenUrl = cache.ImagenUrl

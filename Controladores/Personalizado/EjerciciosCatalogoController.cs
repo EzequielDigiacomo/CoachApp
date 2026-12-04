@@ -30,10 +30,39 @@ namespace Controladores.Personalizado
             _cache = cache;
         }
 
-        /// <summary>Busca ejercicios en cache local; si no hay, consulta wger y cachea.</summary>
+        /// <summary>Grupos musculares (categorías wger) en español.</summary>
+        [HttpGet("grupos")]
+        public async Task<ActionResult<IEnumerable<GrupoMuscularDto>>> ListarGrupos(
+            CancellationToken cancellationToken)
+        {
+            if (!Identidad.PuedeAccederModulo(User, ModuloApp.EntrenamientosPersonalizados))
+            {
+                return Forbid();
+            }
+
+            const string clave = "wger:grupos";
+            if (_cache.TryGetValue(clave, out List<GrupoMuscularDto>? memorizados)
+                && memorizados is { Count: > 0 })
+            {
+                return Ok(memorizados);
+            }
+
+            var grupos = (await _wger.ListarGruposAsync(cancellationToken)).ToList();
+            if (grupos.Count > 0)
+            {
+                _cache.Set(clave, grupos, TimeSpan.FromHours(24));
+            }
+
+            return Ok(grupos);
+        }
+
+        /// <summary>
+        /// Busca ejercicios. Si viene <paramref name="grupo"/>, filtra por categoría muscular.
+        /// </summary>
         [HttpGet]
         public async Task<ActionResult<IEnumerable<EjercicioCatalogoDto>>> Buscar(
             [FromQuery] string? q,
+            [FromQuery] int? grupo,
             CancellationToken cancellationToken)
         {
             if (!Identidad.PuedeAccederModulo(User, ModuloApp.EntrenamientosPersonalizados))
@@ -42,20 +71,25 @@ namespace Controladores.Personalizado
             }
 
             var termino = string.IsNullOrWhiteSpace(q) ? null : q.Trim();
-            var locales = await _planes.BuscarCacheAsync(termino, 40);
-            if (locales.Count > 0 && (termino is null || locales.Count >= 5))
+
+            // Sin filtro de grupo: cache local alcanza para búsqueda por nombre.
+            if (grupo is null)
             {
-                return Ok(locales.Select(e => e.ToDto()));
+                var locales = await _planes.BuscarCacheAsync(termino, 40);
+                if (locales.Count > 0 && (termino is null || locales.Count >= 5))
+                {
+                    return Ok(locales.Select(e => e.ToDto()));
+                }
             }
 
-            var claveMemoria = $"wger:{termino?.ToLowerInvariant() ?? "*"}";
+            var claveMemoria = $"wger:g{grupo?.ToString() ?? "*"}:{termino?.ToLowerInvariant() ?? "*"}";
             if (_cache.TryGetValue(claveMemoria, out List<EjercicioCatalogoDto>? memorizados)
                 && memorizados is { Count: > 0 })
             {
                 return Ok(memorizados);
             }
 
-            var remotos = await _wger.BuscarAsync(termino, cancellationToken);
+            var remotos = await _wger.BuscarAsync(termino, grupo, cancellationToken);
             if (remotos.Count > 0)
             {
                 await _planes.UpsertCacheAsync(remotos.Select(r => new EjercicioCache
@@ -73,7 +107,13 @@ namespace Controladores.Personalizado
                 return Ok(remotos);
             }
 
-            return Ok(locales.Select(e => e.ToDto()));
+            if (grupo is null)
+            {
+                var locales = await _planes.BuscarCacheAsync(termino, 40);
+                return Ok(locales.Select(e => e.ToDto()));
+            }
+
+            return Ok(Array.Empty<EjercicioCatalogoDto>());
         }
     }
 }

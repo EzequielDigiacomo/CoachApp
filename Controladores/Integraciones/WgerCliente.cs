@@ -8,6 +8,18 @@ namespace Controladores.Integraciones
     /// <summary>Cliente HTTP contra la API pública de wger.</summary>
     public class WgerCliente : IWgerCliente
     {
+        private static readonly Dictionary<string, string> EtiquetasEs = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Abs"] = "Abdomen",
+            ["Arms"] = "Brazos",
+            ["Back"] = "Espalda",
+            ["Calves"] = "Pantorrillas",
+            ["Cardio"] = "Cardio",
+            ["Chest"] = "Pecho",
+            ["Legs"] = "Piernas",
+            ["Shoulders"] = "Hombros",
+        };
+
         private readonly HttpClient _http;
         private readonly ILogger<WgerCliente> _logger;
 
@@ -17,16 +29,56 @@ namespace Controladores.Integraciones
             _logger = logger;
         }
 
-        public async Task<IReadOnlyList<EjercicioCatalogoDto>> BuscarAsync(
-            string? q,
+        public async Task<IReadOnlyList<GrupoMuscularDto>> ListarGruposAsync(
             CancellationToken cancellationToken = default)
         {
             try
             {
-                var url = string.IsNullOrWhiteSpace(q)
-                    ? "exerciseinfo/?limit=40&language=2"
-                    : $"exerciseinfo/?limit=40&language=2&name={Uri.EscapeDataString(q.Trim())}";
+                var respuesta = await _http.GetFromJsonAsync<WgerLista<WgerNamed>>(
+                    "exercisecategory/?limit=50", cancellationToken);
 
+                if (respuesta?.Results is null)
+                {
+                    return Array.Empty<GrupoMuscularDto>();
+                }
+
+                return respuesta.Results
+                    .Where(c => c.Id > 0 && !string.IsNullOrWhiteSpace(c.Name))
+                    .OrderBy(c => EtiquetaEs(c.Name!))
+                    .Select(c => new GrupoMuscularDto
+                    {
+                        Id = c.Id,
+                        NombreOriginal = c.Name!,
+                        Nombre = EtiquetaEs(c.Name!)
+                    })
+                    .ToList();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "No se pudieron listar categorías de wger.");
+                return Array.Empty<GrupoMuscularDto>();
+            }
+        }
+
+        public async Task<IReadOnlyList<EjercicioCatalogoDto>> BuscarAsync(
+            string? q,
+            int? categoriaId = null,
+            CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                var partes = new List<string> { "limit=80", "language=2" };
+                if (categoriaId is int cat)
+                {
+                    partes.Add($"category={cat}");
+                }
+
+                if (!string.IsNullOrWhiteSpace(q))
+                {
+                    partes.Add($"name={Uri.EscapeDataString(q.Trim())}");
+                }
+
+                var url = $"exerciseinfo/?{string.Join("&", partes)}";
                 var respuesta = await _http.GetFromJsonAsync<WgerLista<WgerExerciseInfo>>(
                     url, cancellationToken);
 
@@ -38,6 +90,7 @@ namespace Controladores.Integraciones
                 return respuesta.Results
                     .Select(Mapear)
                     .Where(e => !string.IsNullOrWhiteSpace(e.Nombre))
+                    .OrderBy(e => e.Nombre)
                     .ToList();
             }
             catch (Exception ex)
@@ -46,6 +99,9 @@ namespace Controladores.Integraciones
                 return Array.Empty<EjercicioCatalogoDto>();
             }
         }
+
+        private static string EtiquetaEs(string nombreIngles) =>
+            EtiquetasEs.TryGetValue(nombreIngles, out var es) ? es : nombreIngles;
 
         private static EjercicioCatalogoDto Mapear(WgerExerciseInfo info)
         {
@@ -71,11 +127,15 @@ namespace Controladores.Integraciones
                 .Select(i => i.Image)
                 .FirstOrDefault(u => !string.IsNullOrWhiteSpace(u));
 
+            var categoriaNombre = info.Category?.Name;
             return new EjercicioCatalogoDto
             {
                 Id = info.Id.ToString(),
                 Nombre = nombre,
-                Categoria = info.Category?.Name,
+                Categoria = string.IsNullOrWhiteSpace(categoriaNombre)
+                    ? null
+                    : EtiquetaEs(categoriaNombre),
+                CategoriaId = info.Category?.Id > 0 ? info.Category.Id : null,
                 Musculos = string.IsNullOrWhiteSpace(musculos) ? null : musculos,
                 Equipamiento = string.IsNullOrWhiteSpace(equipo) ? null : equipo,
                 ImagenUrl = imagen
@@ -114,6 +174,9 @@ namespace Controladores.Integraciones
 
         private sealed class WgerNamed
         {
+            [JsonPropertyName("id")]
+            public int Id { get; set; }
+
             [JsonPropertyName("name")]
             public string? Name { get; set; }
 
