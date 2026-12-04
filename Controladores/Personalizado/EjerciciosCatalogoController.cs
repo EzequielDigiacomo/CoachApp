@@ -82,7 +82,8 @@ namespace Controladores.Personalizado
                 }
             }
 
-            var claveMemoria = $"wger:g{grupo?.ToString() ?? "*"}:{termino?.ToLowerInvariant() ?? "*"}";
+            // v2: incluye thumbnails + enrichment de exerciseimage.
+            var claveMemoria = $"wger:v2:g{grupo?.ToString() ?? "*"}:{termino?.ToLowerInvariant() ?? "*"}";
             if (_cache.TryGetValue(claveMemoria, out List<EjercicioCatalogoDto>? memorizados)
                 && memorizados is { Count: > 0 })
             {

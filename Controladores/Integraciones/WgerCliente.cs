@@ -87,16 +87,77 @@ namespace Controladores.Integraciones
                     return Array.Empty<EjercicioCatalogoDto>();
                 }
 
-                return respuesta.Results
+                var lista = respuesta.Results
                     .Select(Mapear)
                     .Where(e => !string.IsNullOrWhiteSpace(e.Nombre))
-                    .OrderBy(e => e.Nombre)
+                    .ToList();
+
+                await CompletarImagenesFaltantesAsync(lista, cancellationToken);
+
+                return lista
+                    .OrderByDescending(e => !string.IsNullOrWhiteSpace(e.ImagenUrl))
+                    .ThenBy(e => e.Nombre)
                     .ToList();
             }
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "No se pudo consultar wger.");
                 return Array.Empty<EjercicioCatalogoDto>();
+            }
+        }
+
+        /// <summary>
+        /// Muchos exerciseinfo vienen sin images[]; completamos con /exerciseimage/.
+        /// </summary>
+        private async Task CompletarImagenesFaltantesAsync(
+            List<EjercicioCatalogoDto> ejercicios,
+            CancellationToken cancellationToken)
+        {
+            var sinImagen = ejercicios
+                .Where(e => string.IsNullOrWhiteSpace(e.ImagenUrl))
+                .Select(e => e.Id)
+                .ToHashSet(StringComparer.Ordinal);
+
+            if (sinImagen.Count == 0)
+            {
+                return;
+            }
+
+            try
+            {
+                // Una página alcanza para enriquecer la mayoría; no pedimos todo el catálogo.
+                var respuesta = await _http.GetFromJsonAsync<WgerLista<WgerImageRow>>(
+                    "exerciseimage/?limit=200&is_main=True", cancellationToken);
+
+                if (respuesta?.Results is null || respuesta.Results.Count == 0)
+                {
+                    return;
+                }
+
+                var porEjercicio = respuesta.Results
+                    .GroupBy(i => i.Exercise.ToString())
+                    .ToDictionary(
+                        g => g.Key,
+                        g => UrlImagen(g.First()),
+                        StringComparer.Ordinal);
+
+                foreach (var ejercicio in ejercicios)
+                {
+                    if (!string.IsNullOrWhiteSpace(ejercicio.ImagenUrl))
+                    {
+                        continue;
+                    }
+
+                    if (porEjercicio.TryGetValue(ejercicio.Id, out var url)
+                        && !string.IsNullOrWhiteSpace(url))
+                    {
+                        ejercicio.ImagenUrl = url;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "No se pudieron completar imágenes desde exerciseimage.");
             }
         }
 
@@ -124,7 +185,7 @@ namespace Controladores.Integraciones
 
             var imagen = info.Images?
                 .OrderByDescending(i => i.IsMain)
-                .Select(i => i.Image)
+                .Select(UrlImagen)
                 .FirstOrDefault(u => !string.IsNullOrWhiteSpace(u));
 
             var categoriaNombre = info.Category?.Name;
@@ -141,6 +202,16 @@ namespace Controladores.Integraciones
                 ImagenUrl = imagen
             };
         }
+
+        private static string? UrlImagen(WgerImage imagen) =>
+            imagen.Thumbnails?.Small
+            ?? imagen.Thumbnails?.Medium
+            ?? imagen.Image;
+
+        private static string? UrlImagen(WgerImageRow imagen) =>
+            imagen.Thumbnails?.Small
+            ?? imagen.Thumbnails?.Medium
+            ?? imagen.Image;
 
         private sealed class WgerLista<T>
         {
@@ -191,6 +262,30 @@ namespace Controladores.Integraciones
 
             [JsonPropertyName("is_main")]
             public bool IsMain { get; set; }
+
+            [JsonPropertyName("thumbnails")]
+            public WgerThumbnails? Thumbnails { get; set; }
+        }
+
+        private sealed class WgerImageRow
+        {
+            [JsonPropertyName("exercise")]
+            public int Exercise { get; set; }
+
+            [JsonPropertyName("image")]
+            public string? Image { get; set; }
+
+            [JsonPropertyName("thumbnails")]
+            public WgerThumbnails? Thumbnails { get; set; }
+        }
+
+        private sealed class WgerThumbnails
+        {
+            [JsonPropertyName("small")]
+            public string? Small { get; set; }
+
+            [JsonPropertyName("medium")]
+            public string? Medium { get; set; }
         }
 
         private sealed class WgerTranslation
