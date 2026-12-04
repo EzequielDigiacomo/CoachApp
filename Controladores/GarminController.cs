@@ -19,6 +19,7 @@ namespace Controladores
     [ApiController]
     [Route("api/garmin")]
     [Authorize]
+    [RequiereModulo(ModuloApp.EntrenamientoDeportivo)]
     [EnableRateLimiting("integraciones")]
     public class GarminController : ControllerBase, IGarminController
     {

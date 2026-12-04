@@ -16,6 +16,7 @@ namespace Entidades.Mapeos
             Nombre = usuario.Nombre,
             Apellido = usuario.Apellido,
             Rol = usuario.Rol,
+            Modulo = usuario.Modulo,
             AtletaId = usuario.AtletaId,
             Activo = usuario.Activo,
             FechaCreacion = usuario.FechaCreacion,

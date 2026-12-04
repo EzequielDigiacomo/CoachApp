@@ -86,6 +86,7 @@ namespace Controladores
                 Apellido = atleta.Apellido,
                 Rol = RolUsuario.Atleta,
                 AtletaId = atleta.Id,
+                Modulo = request.Modulo,
                 Activo = true,
                 FechaCreacion = DateTime.UtcNow
             };
@@ -121,6 +122,7 @@ namespace Controladores
             usuario.NombreUsuario = nombreUsuario;
             usuario.Email = email;
             usuario.Activo = request.Activo;
+            usuario.Modulo = request.Modulo;
             await _usuarios.ActualizarAsync(usuario);
 
             var atleta = await _atletas.ObtenerPorIdAsync(usuario.AtletaId.Value);
@@ -152,7 +154,8 @@ namespace Controladores
             UsuarioId = usuario?.Id,
             NombreUsuario = usuario?.NombreUsuario,
             Email = usuario?.Email,
-            Activo = usuario?.Activo
+            Activo = usuario?.Activo,
+            Modulo = usuario?.Modulo
         };
     }
 }

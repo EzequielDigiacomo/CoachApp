@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Entidades.Enums;
 
 namespace Entidades.DTOs
 {
@@ -14,6 +15,7 @@ namespace Entidades.DTOs
         public string? NombreUsuario { get; set; }
         public string? Email { get; set; }
         public bool? Activo { get; set; }
+        public ModuloApp? Modulo { get; set; }
     }
 
     public class CrearCuentaAtletaRequest
@@ -28,6 +30,8 @@ namespace Entidades.DTOs
 
         [Required, MinLength(6), MaxLength(100)]
         public string Password { get; set; } = string.Empty;
+
+        public ModuloApp Modulo { get; set; } = ModuloApp.EntrenamientoDeportivo;
     }
 
     public class EditarCuentaAtletaRequest
@@ -39,6 +43,8 @@ namespace Entidades.DTOs
         public string Email { get; set; } = string.Empty;
 
         public bool Activo { get; set; } = true;
+
+        public ModuloApp Modulo { get; set; } = ModuloApp.EntrenamientoDeportivo;
     }
 
     public class CambiarPasswordCuentaRequest

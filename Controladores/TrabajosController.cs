@@ -18,6 +18,7 @@ namespace Controladores
     [ApiController]
     [Route("api/entrenamientos/{entrenamientoId:int}/atletas/{atletaId:int}/trabajos")]
     [Authorize]
+    [RequiereModulo(ModuloApp.EntrenamientoDeportivo)]
     public class TrabajosController : ControllerBase, ITrabajosController
     {
         private readonly ITrabajoRepositorio _trabajoRepositorio;

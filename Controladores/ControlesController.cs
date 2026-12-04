@@ -18,6 +18,7 @@ namespace Controladores
     [ApiController]
     [Route("api/[controller]")]
     [Authorize]
+    [RequiereModulo(ModuloApp.EntrenamientoDeportivo)]
     public class ControlesController : ControllerBase, IControlesController
     {
         private readonly IControlRepositorio _controlRepositorio;

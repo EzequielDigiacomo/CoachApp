@@ -22,5 +22,7 @@ namespace Entidades.DTOs
         public string Apellido { get; set; } = string.Empty;
 
         public RolUsuario Rol { get; set; } = RolUsuario.Entrenador;
+
+        public ModuloApp Modulo { get; set; } = ModuloApp.EntrenamientoDeportivo;
     }
 }

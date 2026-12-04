@@ -35,6 +35,13 @@ namespace AccesoDatos
         public DbSet<ControlSerie> ControlSeries => Set<ControlSerie>();
         public DbSet<CuentaGarmin> CuentasGarmin => Set<CuentaGarmin>();
 
+        public DbSet<PlanPersonalizado> PlanesPersonalizados => Set<PlanPersonalizado>();
+        public DbSet<PlanDia> PlanesDias => Set<PlanDia>();
+        public DbSet<PlanEjercicio> PlanesEjercicios => Set<PlanEjercicio>();
+        public DbSet<PlanAsignacion> PlanesAsignaciones => Set<PlanAsignacion>();
+        public DbSet<RegistroCarga> RegistrosCarga => Set<RegistroCarga>();
+        public DbSet<EjercicioCache> EjerciciosCache => Set<EjercicioCache>();
+
         /// <summary>
         /// Anillo de claves de Data Protection. En Render el disco es
         /// efimero: si las claves no viven en la base, los tokens de Garmin
@@ -54,6 +61,7 @@ namespace AccesoDatos
                 entity.HasIndex(u => u.Email).IsUnique();
                 entity.HasIndex(u => u.AtletaId).IsUnique();
                 entity.Property(u => u.Rol).HasConversion<string>().HasMaxLength(30);
+                entity.Property(u => u.Modulo).HasConversion<int>();
 
                 entity.HasOne(u => u.Atleta)
                     .WithMany()
@@ -361,6 +369,100 @@ namespace AccesoDatos
                     .WithMany(t => t.Anotaciones)
                     .HasForeignKey(a => a.TrabajoId)
                     .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            modelBuilder.Entity<PlanPersonalizado>(entity =>
+            {
+                entity.ToTable("PlanesPersonalizados");
+                entity.HasKey(p => p.Id);
+                entity.Property(p => p.Nombre).HasMaxLength(150);
+                entity.Property(p => p.Notas).HasMaxLength(2000);
+                entity.HasIndex(p => p.Activo);
+                entity.HasIndex(p => p.FechaCreacion);
+
+                entity.HasOne(p => p.CreadoPor)
+                    .WithMany()
+                    .HasForeignKey(p => p.CreadoPorUsuarioId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<PlanDia>(entity =>
+            {
+                entity.ToTable("PlanesDias");
+                entity.HasKey(d => d.Id);
+                entity.Property(d => d.Etiqueta).HasMaxLength(80);
+                entity.HasIndex(d => new { d.PlanPersonalizadoId, d.Orden });
+
+                entity.HasOne(d => d.Plan)
+                    .WithMany(p => p.Dias)
+                    .HasForeignKey(d => d.PlanPersonalizadoId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<PlanEjercicio>(entity =>
+            {
+                entity.ToTable("PlanesEjercicios");
+                entity.HasKey(e => e.Id);
+                entity.Property(e => e.EjercicioExternoId).HasMaxLength(64);
+                entity.Property(e => e.Nombre).HasMaxLength(200);
+                entity.Property(e => e.RepsObjetivo).HasMaxLength(40);
+                entity.Property(e => e.Notas).HasMaxLength(500);
+                entity.HasIndex(e => new { e.PlanDiaId, e.Orden });
+
+                entity.HasOne(e => e.Dia)
+                    .WithMany(d => d.Ejercicios)
+                    .HasForeignKey(e => e.PlanDiaId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<PlanAsignacion>(entity =>
+            {
+                entity.ToTable("PlanesAsignaciones");
+                entity.HasKey(a => a.Id);
+                entity.HasIndex(a => new { a.AtletaId, a.Activa });
+                entity.HasIndex(a => a.PlanPersonalizadoId);
+
+                entity.HasOne(a => a.Plan)
+                    .WithMany(p => p.Asignaciones)
+                    .HasForeignKey(a => a.PlanPersonalizadoId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(a => a.Atleta)
+                    .WithMany()
+                    .HasForeignKey(a => a.AtletaId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<RegistroCarga>(entity =>
+            {
+                entity.ToTable("RegistrosCarga");
+                entity.HasKey(r => r.Id);
+                entity.Property(r => r.Kg).HasPrecision(8, 2);
+                entity.HasIndex(r => new { r.AtletaId, r.PlanEjercicioId, r.Fecha, r.Serie }).IsUnique();
+
+                entity.HasOne(r => r.PlanEjercicio)
+                    .WithMany(e => e.Registros)
+                    .HasForeignKey(r => r.PlanEjercicioId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(r => r.Atleta)
+                    .WithMany()
+                    .HasForeignKey(r => r.AtletaId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<EjercicioCache>(entity =>
+            {
+                entity.ToTable("EjerciciosCache");
+                entity.HasKey(e => e.Id);
+                entity.HasIndex(e => e.ExternoId).IsUnique();
+                entity.Property(e => e.ExternoId).HasMaxLength(64);
+                entity.Property(e => e.Nombre).HasMaxLength(200);
+                entity.Property(e => e.Categoria).HasMaxLength(80);
+                entity.Property(e => e.Musculos).HasMaxLength(300);
+                entity.Property(e => e.Equipamiento).HasMaxLength(200);
+                entity.Property(e => e.ImagenUrl).HasMaxLength(500);
+                entity.HasIndex(e => e.Nombre);
             });
         }
     }

@@ -384,6 +384,53 @@ namespace AccesoDatos.Migraciones
                     b.ToTable("CuentasGarmin", (string)null);
                 });
 
+            modelBuilder.Entity("Entidades.EjercicioCache", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Categoria")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("Equipamiento")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("ExternoId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime>("FechaCache")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ImagenUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Musculos")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExternoId")
+                        .IsUnique();
+
+                    b.HasIndex("Nombre");
+
+                    b.ToTable("EjerciciosCache", (string)null);
+                });
+
             modelBuilder.Entity("Entidades.Entrenamiento", b =>
                 {
                     b.Property<int>("Id")
@@ -572,6 +619,185 @@ namespace AccesoDatos.Migraciones
                         .IsUnique();
 
                     b.ToTable("EquipoMiembros", (string)null);
+                });
+
+            modelBuilder.Entity("Entidades.PlanAsignacion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activa")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("AtletaId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("FechaAsignacion")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("FechaFin")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("PlanPersonalizadoId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlanPersonalizadoId");
+
+                    b.HasIndex("AtletaId", "Activa");
+
+                    b.ToTable("PlanesAsignaciones", (string)null);
+                });
+
+            modelBuilder.Entity("Entidades.PlanDia", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Etiqueta")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PlanPersonalizadoId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlanPersonalizadoId", "Orden");
+
+                    b.ToTable("PlanesDias", (string)null);
+                });
+
+            modelBuilder.Entity("Entidades.PlanEjercicio", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("DescansoSegundos")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("EjercicioExternoId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Notas")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PlanDiaId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RepsObjetivo")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<int>("SeriesObjetivo")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlanDiaId", "Orden");
+
+                    b.ToTable("PlanesEjercicios", (string)null);
+                });
+
+            modelBuilder.Entity("Entidades.PlanPersonalizado", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("CreadoPorUsuarioId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("Notas")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Activo");
+
+                    b.HasIndex("CreadoPorUsuarioId");
+
+                    b.HasIndex("FechaCreacion");
+
+                    b.ToTable("PlanesPersonalizados", (string)null);
+                });
+
+            modelBuilder.Entity("Entidades.RegistroCarga", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AtletaId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("Fecha")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("FechaRegistro")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("Kg")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)");
+
+                    b.Property<int>("PlanEjercicioId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Reps")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Serie")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlanEjercicioId");
+
+                    b.HasIndex("AtletaId", "PlanEjercicioId", "Fecha", "Serie")
+                        .IsUnique();
+
+                    b.ToTable("RegistrosCarga", (string)null);
                 });
 
             modelBuilder.Entity("Entidades.Sensacion", b =>
@@ -783,6 +1009,9 @@ namespace AccesoDatos.Migraciones
 
                     b.Property<DateTime>("FechaCreacion")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Modulo")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -1014,6 +1243,77 @@ namespace AccesoDatos.Migraciones
                     b.Navigation("Equipo");
                 });
 
+            modelBuilder.Entity("Entidades.PlanAsignacion", b =>
+                {
+                    b.HasOne("Entidades.Atleta", "Atleta")
+                        .WithMany()
+                        .HasForeignKey("AtletaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Entidades.PlanPersonalizado", "Plan")
+                        .WithMany("Asignaciones")
+                        .HasForeignKey("PlanPersonalizadoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Atleta");
+
+                    b.Navigation("Plan");
+                });
+
+            modelBuilder.Entity("Entidades.PlanDia", b =>
+                {
+                    b.HasOne("Entidades.PlanPersonalizado", "Plan")
+                        .WithMany("Dias")
+                        .HasForeignKey("PlanPersonalizadoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Plan");
+                });
+
+            modelBuilder.Entity("Entidades.PlanEjercicio", b =>
+                {
+                    b.HasOne("Entidades.PlanDia", "Dia")
+                        .WithMany("Ejercicios")
+                        .HasForeignKey("PlanDiaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Dia");
+                });
+
+            modelBuilder.Entity("Entidades.PlanPersonalizado", b =>
+                {
+                    b.HasOne("Entidades.Usuario", "CreadoPor")
+                        .WithMany()
+                        .HasForeignKey("CreadoPorUsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CreadoPor");
+                });
+
+            modelBuilder.Entity("Entidades.RegistroCarga", b =>
+                {
+                    b.HasOne("Entidades.Atleta", "Atleta")
+                        .WithMany()
+                        .HasForeignKey("AtletaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Entidades.PlanEjercicio", "PlanEjercicio")
+                        .WithMany("Registros")
+                        .HasForeignKey("PlanEjercicioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Atleta");
+
+                    b.Navigation("PlanEjercicio");
+                });
+
             modelBuilder.Entity("Entidades.Sensacion", b =>
                 {
                     b.HasOne("Entidades.Atleta", "Atleta")
@@ -1137,6 +1437,23 @@ namespace AccesoDatos.Migraciones
             modelBuilder.Entity("Entidades.Equipo", b =>
                 {
                     b.Navigation("Miembros");
+                });
+
+            modelBuilder.Entity("Entidades.PlanDia", b =>
+                {
+                    b.Navigation("Ejercicios");
+                });
+
+            modelBuilder.Entity("Entidades.PlanEjercicio", b =>
+                {
+                    b.Navigation("Registros");
+                });
+
+            modelBuilder.Entity("Entidades.PlanPersonalizado", b =>
+                {
+                    b.Navigation("Asignaciones");
+
+                    b.Navigation("Dias");
                 });
 
             modelBuilder.Entity("Entidades.Trabajo", b =>

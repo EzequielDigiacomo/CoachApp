@@ -80,6 +80,7 @@ try
     builder.Services.AddScoped<ISensacionRepositorio, SensacionRepositorio>();
     builder.Services.AddScoped<IAvisoRepositorio, AvisoRepositorio>();
     builder.Services.AddScoped<ICuentaGarminRepositorio, CuentaGarminRepositorio>();
+    builder.Services.AddScoped<IPlanPersonalizadoRepositorio, PlanPersonalizadoRepositorio>();
     builder.Services.AddScoped<PasswordServicio>();
     builder.Services.AddScoped<ITokenServicio, TokenServicio>();
     builder.Services.AddScoped<SuperAdminSeeder>();
@@ -107,6 +108,13 @@ try
     .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
     {
         AutomaticDecompression = System.Net.DecompressionMethods.All
+    });
+
+    builder.Services.AddHttpClient<IWgerCliente, WgerCliente>(cliente =>
+    {
+        cliente.BaseAddress = new Uri("https://wger.de/api/v2/");
+        cliente.Timeout = TimeSpan.FromSeconds(20);
+        cliente.DefaultRequestHeaders.UserAgent.ParseAdd("CoachApp/1.0");
     });
 
     builder.Services.AddMemoryCache();

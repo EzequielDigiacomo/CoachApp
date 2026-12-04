@@ -28,6 +28,12 @@ namespace Entidades
 
         public RolUsuario Rol { get; set; } = RolUsuario.Entrenador;
 
+        /// <summary>
+        /// Módulo de producto. SuperAdmin lo ignora (ve ambos).
+        /// Default: entrenamiento deportivo (canotaje).
+        /// </summary>
+        public ModuloApp Modulo { get; set; } = ModuloApp.EntrenamientoDeportivo;
+
         public bool Activo { get; set; } = true;
 
         public DateTime FechaCreacion { get; set; } = DateTime.UtcNow;

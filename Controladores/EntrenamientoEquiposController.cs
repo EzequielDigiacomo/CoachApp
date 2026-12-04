@@ -12,6 +12,7 @@ namespace Controladores
     [ApiController]
     [Route("api/entrenamientos/{entrenamientoId:int}/equipos")]
     [Authorize(Roles = Identidad.RolesStaff)]
+    [RequiereModulo(ModuloApp.EntrenamientoDeportivo)]
     public class EntrenamientoEquiposController : ControllerBase
     {
         private readonly IEntrenamientoRepositorio _entrenamientos;

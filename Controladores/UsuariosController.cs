@@ -76,6 +76,9 @@ namespace Controladores
                 Nombre = request.Nombre.Trim(),
                 Apellido = request.Apellido.Trim(),
                 Rol = request.Rol,
+                Modulo = request.Rol == RolUsuario.SuperAdmin
+                    ? ModuloApp.EntrenamientoDeportivo
+                    : request.Modulo,
                 Activo = true,
                 FechaCreacion = DateTime.UtcNow
             };

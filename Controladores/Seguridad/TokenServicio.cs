@@ -41,6 +41,8 @@ namespace Controladores.Seguridad
                 claims.Add(new Claim(Identidad.ClaimAtletaId, atletaId.ToString()));
             }
 
+            claims.Add(new Claim(Identidad.ClaimModulo, ((int)usuario.Modulo).ToString()));
+
             var credenciales = new SigningCredentials(
                 new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)),
                 SecurityAlgorithms.HmacSha256);
