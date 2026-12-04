@@ -86,7 +86,8 @@ namespace Entidades.Mapeos
             CategoriaId = null,
             Musculos = cache.Musculos,
             Equipamiento = cache.Equipamiento,
-            ImagenUrl = cache.ImagenUrl
+            ImagenUrl = cache.ImagenUrl,
+            VideoUrl = null
         };
     }
 }

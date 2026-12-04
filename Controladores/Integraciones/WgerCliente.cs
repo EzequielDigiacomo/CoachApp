@@ -47,7 +47,7 @@ namespace Controladores.Integraciones
                     .OrderBy(c => EtiquetaEs(c.Name!))
                     .Select(c => new GrupoMuscularDto
                     {
-                        Id = c.Id,
+                        Id = c.Id.ToString(),
                         NombreOriginal = c.Name!,
                         Nombre = EtiquetaEs(c.Name!)
                     })
@@ -196,7 +196,7 @@ namespace Controladores.Integraciones
                 Categoria = string.IsNullOrWhiteSpace(categoriaNombre)
                     ? null
                     : EtiquetaEs(categoriaNombre),
-                CategoriaId = info.Category?.Id > 0 ? info.Category.Id : null,
+                CategoriaId = info.Category?.Id > 0 ? info.Category.Id.ToString() : null,
                 Musculos = string.IsNullOrWhiteSpace(musculos) ? null : musculos,
                 Equipamiento = string.IsNullOrWhiteSpace(equipo) ? null : equipo,
                 ImagenUrl = imagen

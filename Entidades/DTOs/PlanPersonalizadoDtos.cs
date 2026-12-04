@@ -173,16 +173,20 @@ namespace Entidades.DTOs
         public string Id { get; set; } = string.Empty;
         public string Nombre { get; set; } = string.Empty;
         public string? Categoria { get; set; }
-        public int? CategoriaId { get; set; }
+        /// <summary>Id de body part en ExerciseDB (ej. CHEST). Nullable si viene de otra fuente.</summary>
+        public string? CategoriaId { get; set; }
         public string? Musculos { get; set; }
         public string? Equipamiento { get; set; }
         public string? ImagenUrl { get; set; }
+        /// <summary>MP4 de demostración (ExerciseDB V2).</summary>
+        public string? VideoUrl { get; set; }
     }
 
-    /// <summary>Grupo muscular / categoría de wger (Pecho, Espalda, etc.).</summary>
+    /// <summary>Grupo muscular / body part (Pecho, Espalda, etc.).</summary>
     public class GrupoMuscularDto
     {
-        public int Id { get; set; }
+        /// <summary>Clave para filtrar (ej. Chest / CHEST).</summary>
+        public string Id { get; set; } = string.Empty;
         public string Nombre { get; set; } = string.Empty;
         public string NombreOriginal { get; set; } = string.Empty;
     }

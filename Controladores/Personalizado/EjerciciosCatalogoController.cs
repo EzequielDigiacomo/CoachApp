@@ -1,11 +1,9 @@
-using AccesoDatos.Repositorios;
 using Controladores.Integraciones;
 using Controladores.Seguridad;
-using Entidades;
 using Entidades.DTOs;
 using Entidades.Enums;
-using Entidades.Mapeos;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -16,21 +14,18 @@ namespace Controladores.Personalizado
     [Authorize]
     public class EjerciciosCatalogoController : ControllerBase
     {
-        private readonly IPlanPersonalizadoRepositorio _planes;
-        private readonly IWgerCliente _wger;
+        private readonly IExerciseDbCliente _exerciseDb;
         private readonly IMemoryCache _cache;
 
         public EjerciciosCatalogoController(
-            IPlanPersonalizadoRepositorio planes,
-            IWgerCliente wger,
+            IExerciseDbCliente exerciseDb,
             IMemoryCache cache)
         {
-            _planes = planes;
-            _wger = wger;
+            _exerciseDb = exerciseDb;
             _cache = cache;
         }
 
-        /// <summary>Grupos musculares (categorías wger) en español.</summary>
+        /// <summary>Grupos musculares (body parts ExerciseDB V2).</summary>
         [HttpGet("grupos")]
         public async Task<ActionResult<IEnumerable<GrupoMuscularDto>>> ListarGrupos(
             CancellationToken cancellationToken)
@@ -40,29 +35,39 @@ namespace Controladores.Personalizado
                 return Forbid();
             }
 
-            const string clave = "wger:grupos";
+            if (!_exerciseDb.EstaConfigurado)
+            {
+                return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+                {
+                    mensaje = "Falta configurar ExerciseDb:RapidApiKey (User Secrets o variables de entorno)."
+                });
+            }
+
+            const string clave = "edb:v2:grupos";
             if (_cache.TryGetValue(clave, out List<GrupoMuscularDto>? memorizados)
                 && memorizados is { Count: > 0 })
             {
                 return Ok(memorizados);
             }
 
-            var grupos = (await _wger.ListarGruposAsync(cancellationToken)).ToList();
+            var grupos = (await _exerciseDb.ListarGruposAsync(cancellationToken)).ToList();
             if (grupos.Count > 0)
             {
-                _cache.Set(clave, grupos, TimeSpan.FromHours(24));
+                // Cache corta: AscendAPI pide fetch en vivo; solo amortiguamos ráfagas UI.
+                _cache.Set(clave, grupos, TimeSpan.FromMinutes(30));
             }
 
             return Ok(grupos);
         }
 
         /// <summary>
-        /// Busca ejercicios. Si viene <paramref name="grupo"/>, filtra por categoría muscular.
+        /// Busca ejercicios en ExerciseDB V2.
+        /// <paramref name="grupo"/> = body part (ej. Chest).
         /// </summary>
         [HttpGet]
         public async Task<ActionResult<IEnumerable<EjercicioCatalogoDto>>> Buscar(
             [FromQuery] string? q,
-            [FromQuery] int? grupo,
+            [FromQuery] string? grupo,
             CancellationToken cancellationToken)
         {
             if (!Identidad.PuedeAccederModulo(User, ModuloApp.EntrenamientosPersonalizados))
@@ -70,51 +75,33 @@ namespace Controladores.Personalizado
                 return Forbid();
             }
 
-            var termino = string.IsNullOrWhiteSpace(q) ? null : q.Trim();
-
-            // Sin filtro de grupo: cache local alcanza para búsqueda por nombre.
-            if (grupo is null)
+            if (!_exerciseDb.EstaConfigurado)
             {
-                var locales = await _planes.BuscarCacheAsync(termino, 40);
-                if (locales.Count > 0 && (termino is null || locales.Count >= 5))
+                return StatusCode(StatusCodes.Status503ServiceUnavailable, new
                 {
-                    return Ok(locales.Select(e => e.ToDto()));
-                }
+                    mensaje = "Falta configurar ExerciseDb:RapidApiKey (User Secrets o variables de entorno)."
+                });
             }
 
-            // v2: incluye thumbnails + enrichment de exerciseimage.
-            var claveMemoria = $"wger:v2:g{grupo?.ToString() ?? "*"}:{termino?.ToLowerInvariant() ?? "*"}";
+            var termino = string.IsNullOrWhiteSpace(q) ? null : q.Trim();
+            var bodyPart = string.IsNullOrWhiteSpace(grupo) ? null : grupo.Trim();
+
+            var claveMemoria =
+                $"edb:v2:g{bodyPart?.ToLowerInvariant() ?? "*"}:{termino?.ToLowerInvariant() ?? "*"}";
             if (_cache.TryGetValue(claveMemoria, out List<EjercicioCatalogoDto>? memorizados)
                 && memorizados is { Count: > 0 })
             {
                 return Ok(memorizados);
             }
 
-            var remotos = await _wger.BuscarAsync(termino, grupo, cancellationToken);
+            var remotos = (await _exerciseDb.BuscarAsync(termino, bodyPart, cancellationToken))
+                .ToList();
             if (remotos.Count > 0)
             {
-                await _planes.UpsertCacheAsync(remotos.Select(r => new EjercicioCache
-                {
-                    ExternoId = r.Id,
-                    Nombre = r.Nombre,
-                    Categoria = r.Categoria,
-                    Musculos = r.Musculos,
-                    Equipamiento = r.Equipamiento,
-                    ImagenUrl = r.ImagenUrl,
-                    FechaCache = DateTime.UtcNow
-                }));
-
-                _cache.Set(claveMemoria, remotos.ToList(), TimeSpan.FromHours(6));
-                return Ok(remotos);
+                _cache.Set(claveMemoria, remotos, TimeSpan.FromMinutes(15));
             }
 
-            if (grupo is null)
-            {
-                var locales = await _planes.BuscarCacheAsync(termino, 40);
-                return Ok(locales.Select(e => e.ToDto()));
-            }
-
-            return Ok(Array.Empty<EjercicioCatalogoDto>());
+            return Ok(remotos);
         }
     }
 }
