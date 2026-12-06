@@ -177,6 +177,9 @@ namespace AccesoDatos.Migraciones
                     b.Property<DateOnly>("FechaNacimiento")
                         .HasColumnType("date");
 
+                    b.Property<int>("Modulo")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -188,7 +191,9 @@ namespace AccesoDatos.Migraciones
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Dni")
+                    b.HasIndex("Modulo");
+
+                    b.HasIndex("Dni", "Modulo")
                         .IsUnique();
 
                     b.ToTable("Atletas", (string)null);

@@ -1,4 +1,5 @@
 using Entidades.DTOs;
+using Entidades.Enums;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Controladores.Contratos
@@ -8,11 +9,14 @@ namespace Controladores.Contratos
     /// </summary>
     public interface IAtletasController
     {
-        Task<ActionResult<IEnumerable<AtletaDto>>> Listar(string? busqueda, bool incluirInactivos);
+        Task<ActionResult<IEnumerable<AtletaDto>>> Listar(
+            string? busqueda,
+            bool incluirInactivos,
+            ModuloApp? modulo);
 
         Task<ActionResult<AtletaDto>> ObtenerPorId(int id);
 
-        Task<ActionResult<AtletaDto>> ObtenerPorDni(string dni);
+        Task<ActionResult<AtletaDto>> ObtenerPorDni(string dni, ModuloApp? modulo);
 
         Task<ActionResult<AtletaDto>> Crear(CrearAtletaRequest request);
 

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Entidades.Enums;
 
 namespace Entidades
 {
@@ -34,6 +35,11 @@ namespace Entidades
         /// </summary>
         [MaxLength(7)]
         public string? Color { get; set; }
+
+        /// <summary>
+        /// 1 = Entrenamiento Deportivo, 2 = Entrenamientos Personalizados.
+        /// </summary>
+        public ModuloApp Modulo { get; set; } = ModuloApp.EntrenamientoDeportivo;
 
         public bool Activo { get; set; } = true;
 

@@ -1,4 +1,5 @@
 using Entidades;
+using Entidades.Enums;
 
 namespace AccesoDatos.Repositorios
 {
@@ -8,13 +9,16 @@ namespace AccesoDatos.Repositorios
         /// Lista atletas, opcionalmente filtrando por nombre, apellido o DNI.
         /// Por defecto excluye los dados de baja.
         /// </summary>
-        Task<List<Atleta>> ObtenerTodosAsync(string? busqueda, bool incluirInactivos);
+        Task<List<Atleta>> ObtenerTodosAsync(
+            string? busqueda,
+            bool incluirInactivos,
+            ModuloApp? modulo = null);
 
         Task<Atleta?> ObtenerPorIdAsync(int id);
 
-        Task<Atleta?> ObtenerPorDniAsync(string dni);
+        Task<Atleta?> ObtenerPorDniAsync(string dni, ModuloApp? modulo = null);
 
-        Task<bool> ExisteDniAsync(string dni, int? excluirId = null);
+        Task<bool> ExisteDniAsync(string dni, ModuloApp modulo, int? excluirId = null);
 
         Task<Atleta> CrearAsync(Atleta atleta);
 

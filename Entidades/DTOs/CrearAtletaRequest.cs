@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Entidades.Enums;
 
 namespace Entidades.DTOs
 {
@@ -37,6 +38,9 @@ namespace Entidades.DTOs
             get => _telefono;
             set => _telefono = Normalizar(value);
         }
+
+        /// <summary>1 = Deportivo, 2 = Personalizados. El staff no-SA queda forzado por JWT.</summary>
+        public ModuloApp Modulo { get; set; } = ModuloApp.EntrenamientoDeportivo;
 
         private string? _club;
         private string? _email;

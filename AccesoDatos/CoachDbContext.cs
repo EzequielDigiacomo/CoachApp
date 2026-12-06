@@ -73,7 +73,9 @@ namespace AccesoDatos
             {
                 entity.ToTable("Atletas");
                 entity.HasKey(a => a.Id);
-                entity.HasIndex(a => a.Dni).IsUnique();
+                entity.Property(a => a.Modulo).HasConversion<int>();
+                entity.HasIndex(a => new { a.Dni, a.Modulo }).IsUnique();
+                entity.HasIndex(a => a.Modulo);
                 entity.Property(a => a.Color).HasMaxLength(7);
             });
 

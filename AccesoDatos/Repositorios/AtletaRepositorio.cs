@@ -1,4 +1,5 @@
 using Entidades;
+using Entidades.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace AccesoDatos.Repositorios
@@ -12,9 +13,17 @@ namespace AccesoDatos.Repositorios
             _context = context;
         }
 
-        public async Task<List<Atleta>> ObtenerTodosAsync(string? busqueda, bool incluirInactivos)
+        public async Task<List<Atleta>> ObtenerTodosAsync(
+            string? busqueda,
+            bool incluirInactivos,
+            ModuloApp? modulo = null)
         {
             var query = _context.Atletas.AsNoTracking();
+
+            if (modulo is { } m)
+            {
+                query = query.Where(a => a.Modulo == m);
+            }
 
             if (!incluirInactivos)
             {
@@ -41,11 +50,22 @@ namespace AccesoDatos.Repositorios
         public Task<Atleta?> ObtenerPorIdAsync(int id) =>
             _context.Atletas.AsNoTracking().FirstOrDefaultAsync(a => a.Id == id);
 
-        public Task<Atleta?> ObtenerPorDniAsync(string dni) =>
-            _context.Atletas.AsNoTracking().FirstOrDefaultAsync(a => a.Dni == dni);
+        public Task<Atleta?> ObtenerPorDniAsync(string dni, ModuloApp? modulo = null)
+        {
+            var query = _context.Atletas.AsNoTracking().Where(a => a.Dni == dni);
+            if (modulo is { } m)
+            {
+                query = query.Where(a => a.Modulo == m);
+            }
 
-        public Task<bool> ExisteDniAsync(string dni, int? excluirId = null) =>
-            _context.Atletas.AnyAsync(a => a.Dni == dni && (excluirId == null || a.Id != excluirId));
+            return query.FirstOrDefaultAsync();
+        }
+
+        public Task<bool> ExisteDniAsync(string dni, ModuloApp modulo, int? excluirId = null) =>
+            _context.Atletas.AnyAsync(a =>
+                a.Dni == dni &&
+                a.Modulo == modulo &&
+                (excluirId == null || a.Id != excluirId));
 
         public async Task<Atleta> CrearAsync(Atleta atleta)
         {

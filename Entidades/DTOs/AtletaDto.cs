@@ -1,3 +1,5 @@
+using Entidades.Enums;
+
 namespace Entidades.DTOs
 {
     /// <summary>Datos publicos de un atleta.</summary>
@@ -21,6 +23,9 @@ namespace Entidades.DTOs
 
         /// <summary>Color de identificacion (#RRGGBB). Null si no tiene.</summary>
         public string? Color { get; set; }
+
+        /// <summary>1 = Deportivo, 2 = Personalizados.</summary>
+        public ModuloApp Modulo { get; set; }
 
         public bool Activo { get; set; }
         public DateTime FechaAlta { get; set; }

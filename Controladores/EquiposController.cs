@@ -104,7 +104,10 @@ namespace Controladores
 
         private async Task<bool> AtletasValidos(IReadOnlyList<int> ids)
         {
-            var validos = await _atletas.ObtenerTodosAsync(busqueda: null, incluirInactivos: false);
+            var validos = await _atletas.ObtenerTodosAsync(
+                busqueda: null,
+                incluirInactivos: false,
+                modulo: Entidades.Enums.ModuloApp.EntrenamientoDeportivo);
             var activos = validos.Select(a => a.Id).ToHashSet();
             return ids.All(activos.Contains);
         }

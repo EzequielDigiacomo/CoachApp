@@ -360,7 +360,8 @@ namespace Controladores.Personalizado
             }
 
             var atleta = await _atletas.ObtenerPorIdAsync(request.AtletaId);
-            if (atleta is null || !atleta.Activo)
+            if (atleta is null || !atleta.Activo ||
+                atleta.Modulo != ModuloApp.EntrenamientosPersonalizados)
             {
                 return NotFound(new { mensaje = "Atleta no encontrado." });
             }

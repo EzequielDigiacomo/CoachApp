@@ -3,6 +3,7 @@ using Controladores.Contratos;
 using Entidades;
 using Controladores.Seguridad;
 using Entidades.DTOs;
+using Entidades.Enums;
 using Entidades.Mapeos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -28,11 +29,13 @@ namespace Controladores
         /// <summary>
         /// Lista atletas. Se puede buscar por nombre, apellido o DNI,
         /// e incluir los dados de baja con "incluirInactivos".
+        /// Filtra por módulo (1 deportivo / 2 personalizados).
         /// </summary>
         [HttpGet]
         public async Task<ActionResult<IEnumerable<AtletaDto>>> Listar(
             [FromQuery] string? busqueda,
-            [FromQuery] bool incluirInactivos = false)
+            [FromQuery] bool incluirInactivos = false,
+            [FromQuery] ModuloApp? modulo = null)
         {
             if (Identidad.EsAtleta(User))
             {
@@ -46,7 +49,8 @@ namespace Controladores
                 return Ok(propioAtleta is null ? Array.Empty<AtletaDto>() : new[] { propioAtleta.ToDto() });
             }
 
-            var atletas = await _atletaRepositorio.ObtenerTodosAsync(busqueda, incluirInactivos);
+            var filtro = ResolverModuloConsulta(modulo);
+            var atletas = await _atletaRepositorio.ObtenerTodosAsync(busqueda, incluirInactivos, filtro);
             return Ok(atletas.Select(a => a.ToDto()));
         }
 
@@ -70,9 +74,12 @@ namespace Controladores
 
         /// <summary>Busca un atleta por DNI.</summary>
         [HttpGet("dni/{dni}")]
-        public async Task<ActionResult<AtletaDto>> ObtenerPorDni(string dni)
+        public async Task<ActionResult<AtletaDto>> ObtenerPorDni(
+            string dni,
+            [FromQuery] ModuloApp? modulo = null)
         {
-            var atleta = await _atletaRepositorio.ObtenerPorDniAsync(NormalizarDni(dni));
+            var filtro = ResolverModuloConsulta(modulo);
+            var atleta = await _atletaRepositorio.ObtenerPorDniAsync(NormalizarDni(dni), filtro);
             if (atleta is null || Ajeno(atleta.Id) is not null)
             {
                 return NotFound(new { mensaje = "Atleta no encontrado." });
@@ -90,11 +97,12 @@ namespace Controladores
                 return rechazo;
             }
 
+            var modulo = ResolverModuloAlta(request.Modulo);
             var dni = NormalizarDni(request.Dni);
 
-            if (await _atletaRepositorio.ExisteDniAsync(dni))
+            if (await _atletaRepositorio.ExisteDniAsync(dni, modulo))
             {
-                return Conflict(new { mensaje = "Ya existe un atleta con ese DNI." });
+                return Conflict(new { mensaje = "Ya existe un atleta con ese DNI en este módulo." });
             }
 
             var atleta = new Atleta
@@ -106,6 +114,7 @@ namespace Controladores
                 Email = Limpiar(request.Email)?.ToLowerInvariant(),
                 Dni = dni,
                 Telefono = Limpiar(request.Telefono),
+                Modulo = modulo,
                 Activo = true,
                 FechaAlta = DateTime.UtcNow
             };
@@ -132,9 +141,9 @@ namespace Controladores
 
             var dni = NormalizarDni(request.Dni);
 
-            if (await _atletaRepositorio.ExisteDniAsync(dni, excluirId: id))
+            if (await _atletaRepositorio.ExisteDniAsync(dni, atleta.Modulo, excluirId: id))
             {
-                return Conflict(new { mensaje = "Ya existe otro atleta con ese DNI." });
+                return Conflict(new { mensaje = "Ya existe otro atleta con ese DNI en este módulo." });
             }
 
             atleta.Nombre = request.Nombre.Trim();
@@ -232,6 +241,34 @@ namespace Controladores
 
         private ActionResult? SoloStaff() =>
             Identidad.EsStaff(User) ? null : Forbid();
+
+        /// <summary>
+        /// SuperAdmin filtra por el módulo pedido (o deportivo si no manda nada).
+        /// El resto queda fijo al módulo de su cuenta.
+        /// </summary>
+        private ModuloApp ResolverModuloConsulta(ModuloApp? pedido)
+        {
+            if (!Identidad.EsSuperAdmin(User))
+            {
+                return Identidad.Modulo(User) ?? ModuloApp.EntrenamientoDeportivo;
+            }
+
+            return pedido is { } m && Enum.IsDefined(typeof(ModuloApp), m)
+                ? m
+                : ModuloApp.EntrenamientoDeportivo;
+        }
+
+        private ModuloApp ResolverModuloAlta(ModuloApp pedido)
+        {
+            if (!Identidad.EsSuperAdmin(User))
+            {
+                return Identidad.Modulo(User) ?? ModuloApp.EntrenamientoDeportivo;
+            }
+
+            return Enum.IsDefined(typeof(ModuloApp), pedido)
+                ? pedido
+                : ModuloApp.EntrenamientoDeportivo;
+        }
 
         /// <summary>El atleta solo puede ver su propia ficha.</summary>
         private ActionResult? Ajeno(int atletaId)

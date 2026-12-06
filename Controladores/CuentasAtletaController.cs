@@ -32,9 +32,16 @@ namespace Controladores
         }
 
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<CuentaAtletaDto>>> Listar()
+        public async Task<ActionResult<IEnumerable<CuentaAtletaDto>>> Listar(
+            [FromQuery] ModuloApp? modulo = null)
         {
-            var atletas = await _atletas.ObtenerTodosAsync(busqueda: null, incluirInactivos: false);
+            var filtro = Identidad.EsSuperAdmin(User)
+                ? modulo ?? ModuloApp.EntrenamientoDeportivo
+                : Identidad.Modulo(User) ?? ModuloApp.EntrenamientoDeportivo;
+            var atletas = await _atletas.ObtenerTodosAsync(
+                busqueda: null,
+                incluirInactivos: false,
+                modulo: filtro);
             var cuentas = (await _usuarios.ObtenerTodosAsync())
                 .Where(u => u.Rol == RolUsuario.Atleta && u.AtletaId is not null)
                 .ToDictionary(u => u.AtletaId!.Value);

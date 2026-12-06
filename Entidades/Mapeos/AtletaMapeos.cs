@@ -26,6 +26,7 @@ namespace Entidades.Mapeos
                 Dni = atleta.Dni,
                 Telefono = atleta.Telefono,
                 Color = atleta.Color,
+                Modulo = atleta.Modulo,
                 Activo = atleta.Activo,
                 FechaAlta = atleta.FechaAlta
             };
