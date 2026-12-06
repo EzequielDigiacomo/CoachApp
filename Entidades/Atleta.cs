@@ -45,6 +45,15 @@ namespace Entidades
 
         public DateTime FechaAlta { get; set; } = DateTime.UtcNow;
 
+        /// <summary>
+        /// Cuestionario de ingreso (PAR-Q / anamnesis) en JSON.
+        /// Puede quedar incompleto y el alumno igual se guarda.
+        /// </summary>
+        public string? CuestionarioJson { get; set; }
+
+        /// <summary>True cuando el entrenador marco el cuestionario como completo.</summary>
+        public bool CuestionarioCompleto { get; set; }
+
         /// <summary>Entrenamientos en los que participa el atleta (relacion N:N).</summary>
         public ICollection<EntrenamientoAtleta> Entrenamientos { get; set; } = new List<EntrenamientoAtleta>();
 

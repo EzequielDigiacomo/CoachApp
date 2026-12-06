@@ -22,6 +22,41 @@ namespace AccesoDatos.Migraciones
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Entidades.AgendaEntrenamiento", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AtletaId")
+                        .HasColumnType("integer");
+
+                    b.Property<byte?>("DiaSemana")
+                        .HasColumnType("smallint");
+
+                    b.Property<bool>("EsExclusion")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateOnly?>("Fecha")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AtletaId");
+
+                    b.HasIndex("AtletaId", "DiaSemana")
+                        .IsUnique()
+                        .HasFilter("\"DiaSemana\" IS NOT NULL");
+
+                    b.HasIndex("AtletaId", "Fecha", "EsExclusion")
+                        .IsUnique()
+                        .HasFilter("\"Fecha\" IS NOT NULL");
+
+                    b.ToTable("AgendasEntrenamiento", (string)null);
+                });
+
             modelBuilder.Entity("Entidades.Anotacion", b =>
                 {
                     b.Property<int>("Id")
@@ -161,6 +196,12 @@ namespace AccesoDatos.Migraciones
                     b.Property<string>("Color")
                         .HasMaxLength(7)
                         .HasColumnType("character varying(7)");
+
+                    b.Property<bool>("CuestionarioCompleto")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("CuestionarioJson")
+                        .HasColumnType("text");
 
                     b.Property<string>("Dni")
                         .IsRequired()
@@ -1073,6 +1114,17 @@ namespace AccesoDatos.Migraciones
                     b.HasKey("Id");
 
                     b.ToTable("DataProtectionKeys");
+                });
+
+            modelBuilder.Entity("Entidades.AgendaEntrenamiento", b =>
+                {
+                    b.HasOne("Entidades.Atleta", "Atleta")
+                        .WithMany()
+                        .HasForeignKey("AtletaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Atleta");
                 });
 
             modelBuilder.Entity("Entidades.Anotacion", b =>

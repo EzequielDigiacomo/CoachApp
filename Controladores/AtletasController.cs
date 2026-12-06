@@ -110,13 +110,15 @@ namespace Controladores
                 Nombre = request.Nombre.Trim(),
                 Apellido = request.Apellido.Trim(),
                 FechaNacimiento = request.FechaNacimiento,
-                Club = Limpiar(request.Club),
+                Club = modulo == ModuloApp.EntrenamientosPersonalizados
+                    ? null
+                    : Limpiar(request.Club),
                 Email = Limpiar(request.Email)?.ToLowerInvariant(),
                 Dni = dni,
                 Telefono = Limpiar(request.Telefono),
                 Modulo = modulo,
                 Activo = true,
-                FechaAlta = DateTime.UtcNow
+                FechaAlta = ResolverFechaAlta(request.FechaAlta)
             };
 
             await _atletaRepositorio.CrearAsync(atleta);
@@ -149,10 +151,16 @@ namespace Controladores
             atleta.Nombre = request.Nombre.Trim();
             atleta.Apellido = request.Apellido.Trim();
             atleta.FechaNacimiento = request.FechaNacimiento;
-            atleta.Club = Limpiar(request.Club);
+            atleta.Club = atleta.Modulo == ModuloApp.EntrenamientosPersonalizados
+                ? null
+                : Limpiar(request.Club);
             atleta.Email = Limpiar(request.Email)?.ToLowerInvariant();
             atleta.Dni = dni;
             atleta.Telefono = Limpiar(request.Telefono);
+            if (request.FechaAlta is { } fechaAlta)
+            {
+                atleta.FechaAlta = ResolverFechaAlta(fechaAlta);
+            }
 
             await _atletaRepositorio.ActualizarAsync(atleta);
 
@@ -204,6 +212,38 @@ namespace Controladores
             return Ok(atleta.ToDto());
         }
 
+        /// <summary>Guarda el cuestionario de ingreso (puede quedar incompleto).</summary>
+        [HttpPut("{id:int}/cuestionario")]
+        [Authorize(Roles = Identidad.RolesStaff)]
+        public async Task<ActionResult<AtletaDto>> GuardarCuestionario(
+            int id, [FromBody] GuardarCuestionarioRequest request)
+        {
+            var atleta = await _atletaRepositorio.ObtenerPorIdAsync(id);
+            if (atleta is null)
+            {
+                return NotFound(new { mensaje = "Alumno no encontrado." });
+            }
+
+            if (atleta.Modulo != ModuloApp.EntrenamientosPersonalizados)
+            {
+                return BadRequest(new { mensaje = "El cuestionario solo aplica a alumnos del módulo personalizado." });
+            }
+
+            var json = string.IsNullOrWhiteSpace(request.CuestionarioJson)
+                ? "{}"
+                : request.CuestionarioJson.Trim();
+            if (json.Length > 50_000)
+            {
+                return BadRequest(new { mensaje = "El cuestionario es demasiado grande." });
+            }
+
+            atleta.CuestionarioJson = json;
+            atleta.CuestionarioCompleto = request.Completo;
+            await _atletaRepositorio.ActualizarAsync(atleta);
+
+            return Ok(atleta.ToDto());
+        }
+
         /// <summary>Guarda los colores de identificacion de varios atletas.</summary>
         [HttpPut("colores")]
         [Authorize(Roles = Identidad.RolesStaff)]
@@ -238,6 +278,11 @@ namespace Controladores
 
         private static string? Limpiar(string? valor) =>
             string.IsNullOrWhiteSpace(valor) ? null : valor.Trim();
+
+        private static DateTime ResolverFechaAlta(DateOnly? fecha) =>
+            fecha is { } f
+                ? DateTime.SpecifyKind(f.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc)
+                : DateTime.UtcNow;
 
         private ActionResult? SoloStaff() =>
             Identidad.EsStaff(User) ? null : Forbid();

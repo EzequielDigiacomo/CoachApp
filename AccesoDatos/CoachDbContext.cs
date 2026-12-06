@@ -40,6 +40,7 @@ namespace AccesoDatos
         public DbSet<PlanEjercicio> PlanesEjercicios => Set<PlanEjercicio>();
         public DbSet<PlanAsignacion> PlanesAsignaciones => Set<PlanAsignacion>();
         public DbSet<RegistroCarga> RegistrosCarga => Set<RegistroCarga>();
+        public DbSet<AgendaEntrenamiento> AgendasEntrenamiento => Set<AgendaEntrenamiento>();
         public DbSet<EjercicioCache> EjerciciosCache => Set<EjercicioCache>();
 
         /// <summary>
@@ -77,6 +78,7 @@ namespace AccesoDatos
                 entity.HasIndex(a => new { a.Dni, a.Modulo }).IsUnique();
                 entity.HasIndex(a => a.Modulo);
                 entity.Property(a => a.Color).HasMaxLength(7);
+                entity.Property(a => a.CuestionarioJson).HasColumnType("text");
             });
 
             modelBuilder.Entity<Entrenamiento>(entity =>
@@ -451,6 +453,24 @@ namespace AccesoDatos
                 entity.HasOne(r => r.Atleta)
                     .WithMany()
                     .HasForeignKey(r => r.AtletaId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<AgendaEntrenamiento>(entity =>
+            {
+                entity.ToTable("AgendasEntrenamiento");
+                entity.HasKey(a => a.Id);
+                entity.HasIndex(a => a.AtletaId);
+                entity.HasIndex(a => new { a.AtletaId, a.DiaSemana })
+                    .IsUnique()
+                    .HasFilter("\"DiaSemana\" IS NOT NULL");
+                entity.HasIndex(a => new { a.AtletaId, a.Fecha, a.EsExclusion })
+                    .IsUnique()
+                    .HasFilter("\"Fecha\" IS NOT NULL");
+
+                entity.HasOne(a => a.Atleta)
+                    .WithMany()
+                    .HasForeignKey(a => a.AtletaId)
                     .OnDelete(DeleteBehavior.Cascade);
             });
 

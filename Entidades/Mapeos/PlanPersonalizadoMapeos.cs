@@ -70,6 +70,7 @@ namespace Entidades.Mapeos
         {
             Id = registro.Id,
             PlanEjercicioId = registro.PlanEjercicioId,
+            NombreEjercicio = registro.PlanEjercicio?.Nombre ?? string.Empty,
             AtletaId = registro.AtletaId,
             Fecha = registro.Fecha,
             Serie = registro.Serie,

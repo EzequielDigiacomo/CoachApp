@@ -29,5 +29,19 @@ namespace Entidades.DTOs
 
         public bool Activo { get; set; }
         public DateTime FechaAlta { get; set; }
+
+        /// <summary>JSON del cuestionario de ingreso. Null si no se cargo nada.</summary>
+        public string? CuestionarioJson { get; set; }
+
+        public bool CuestionarioCompleto { get; set; }
+    }
+
+    public class GuardarCuestionarioRequest
+    {
+        /// <summary>Payload JSON del cuestionario (preguntas/respuestas).</summary>
+        [System.ComponentModel.DataAnnotations.Required]
+        public string CuestionarioJson { get; set; } = "{}";
+
+        public bool Completo { get; set; }
     }
 }

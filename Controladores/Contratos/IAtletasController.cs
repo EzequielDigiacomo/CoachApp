@@ -26,6 +26,8 @@ namespace Controladores.Contratos
 
         Task<ActionResult<AtletaDto>> CambiarEstado(int id, ActualizarEstadoAtletaRequest request);
 
+        Task<ActionResult<AtletaDto>> GuardarCuestionario(int id, GuardarCuestionarioRequest request);
+
         Task<ActionResult<IEnumerable<AtletaDto>>> GuardarColores(GuardarColoresAtletasRequest request);
     }
 }

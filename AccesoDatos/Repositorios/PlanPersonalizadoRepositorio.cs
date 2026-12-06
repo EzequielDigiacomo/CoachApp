@@ -150,6 +150,7 @@ namespace AccesoDatos.Repositorios
         {
             var consulta = _context.RegistrosCarga
                 .AsNoTracking()
+                .Include(r => r.PlanEjercicio)
                 .Where(r => r.AtletaId == atletaId);
 
             if (planEjercicioId is int ejercicioId)
@@ -168,6 +169,24 @@ namespace AccesoDatos.Repositorios
                 .ThenBy(r => r.Serie)
                 .Take(500)
                 .ToListAsync();
+        }
+
+        public Task<List<AgendaEntrenamiento>> ListarAgendaAsync(int atletaId) =>
+            _context.AgendasEntrenamiento
+                .AsNoTracking()
+                .Where(a => a.AtletaId == atletaId)
+                .OrderBy(a => a.DiaSemana)
+                .ThenBy(a => a.Fecha)
+                .ToListAsync();
+
+        public async Task ReemplazarAgendaAsync(int atletaId, IEnumerable<AgendaEntrenamiento> items)
+        {
+            var existentes = await _context.AgendasEntrenamiento
+                .Where(a => a.AtletaId == atletaId)
+                .ToListAsync();
+            _context.AgendasEntrenamiento.RemoveRange(existentes);
+            _context.AgendasEntrenamiento.AddRange(items);
+            await _context.SaveChangesAsync();
         }
 
         public Task<RegistroCarga?> ObtenerRegistroAsync(

@@ -48,6 +48,10 @@ namespace AccesoDatos.Repositorios
 
         Task<RegistroCarga> UpsertRegistroAsync(RegistroCarga registro);
 
+        Task<List<AgendaEntrenamiento>> ListarAgendaAsync(int atletaId);
+
+        Task ReemplazarAgendaAsync(int atletaId, IEnumerable<AgendaEntrenamiento> items);
+
         Task<List<EjercicioCache>> BuscarCacheAsync(string? q, int limite);
 
         Task UpsertCacheAsync(IEnumerable<EjercicioCache> ejercicios);

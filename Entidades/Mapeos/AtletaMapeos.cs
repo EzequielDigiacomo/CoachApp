@@ -28,7 +28,9 @@ namespace Entidades.Mapeos
                 Color = atleta.Color,
                 Modulo = atleta.Modulo,
                 Activo = atleta.Activo,
-                FechaAlta = atleta.FechaAlta
+                FechaAlta = atleta.FechaAlta,
+                CuestionarioJson = atleta.CuestionarioJson,
+                CuestionarioCompleto = atleta.CuestionarioCompleto
             };
         }
 

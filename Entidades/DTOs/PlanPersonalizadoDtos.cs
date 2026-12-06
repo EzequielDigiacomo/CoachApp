@@ -144,12 +144,33 @@ namespace Entidades.DTOs
     {
         public int Id { get; set; }
         public int PlanEjercicioId { get; set; }
+        public string NombreEjercicio { get; set; } = string.Empty;
         public int AtletaId { get; set; }
         public DateOnly Fecha { get; set; }
         public int Serie { get; set; }
         public decimal Kg { get; set; }
         public int? Reps { get; set; }
         public DateTime FechaRegistro { get; set; }
+    }
+
+    public class AgendaEntrenamientoDto
+    {
+        public int AtletaId { get; set; }
+        public List<byte> DiasSemana { get; set; } = new();
+        public List<DateOnly> FechasExtra { get; set; } = new();
+        public List<DateOnly> FechasExcluidas { get; set; } = new();
+    }
+
+    public class GuardarAgendaRequest
+    {
+        public List<byte> DiasSemana { get; set; } = new();
+        public List<DateOnly> FechasExtra { get; set; } = new();
+        public List<DateOnly> FechasExcluidas { get; set; } = new();
+    }
+
+    public class AgendaFechasDto
+    {
+        public List<DateOnly> Fechas { get; set; } = new();
     }
 
     public class CrearRegistroCargaRequest

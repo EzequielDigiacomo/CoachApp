@@ -42,6 +42,9 @@ namespace Entidades.DTOs
         /// <summary>1 = Deportivo, 2 = Personalizados. El staff no-SA queda forzado por JWT.</summary>
         public ModuloApp Modulo { get; set; } = ModuloApp.EntrenamientoDeportivo;
 
+        /// <summary>Fecha de alta en el sistema. Si falta, se usa hoy.</summary>
+        public DateOnly? FechaAlta { get; set; }
+
         private string? _club;
         private string? _email;
         private string? _telefono;
