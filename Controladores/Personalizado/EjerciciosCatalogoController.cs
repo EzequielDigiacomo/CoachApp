@@ -3,7 +3,6 @@ using Controladores.Seguridad;
 using Entidades.DTOs;
 using Entidades.Enums;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -25,7 +24,7 @@ namespace Controladores.Personalizado
             _cache = cache;
         }
 
-        /// <summary>Grupos musculares (body parts ExerciseDB V2).</summary>
+        /// <summary>Grupos musculares (body parts ExerciseDB V1 free).</summary>
         [HttpGet("grupos")]
         public async Task<ActionResult<IEnumerable<GrupoMuscularDto>>> ListarGrupos(
             CancellationToken cancellationToken)
@@ -35,15 +34,7 @@ namespace Controladores.Personalizado
                 return Forbid();
             }
 
-            if (!_exerciseDb.EstaConfigurado)
-            {
-                return StatusCode(StatusCodes.Status503ServiceUnavailable, new
-                {
-                    mensaje = "Falta configurar ExerciseDb:RapidApiKey (User Secrets o variables de entorno)."
-                });
-            }
-
-            const string clave = "edb:v2:grupos";
+            const string clave = "edb:v1free:grupos";
             if (_cache.TryGetValue(clave, out List<GrupoMuscularDto>? memorizados)
                 && memorizados is { Count: > 0 })
             {
@@ -53,16 +44,15 @@ namespace Controladores.Personalizado
             var grupos = (await _exerciseDb.ListarGruposAsync(cancellationToken)).ToList();
             if (grupos.Count > 0)
             {
-                // Cache corta: AscendAPI pide fetch en vivo; solo amortiguamos ráfagas UI.
-                _cache.Set(clave, grupos, TimeSpan.FromMinutes(30));
+                _cache.Set(clave, grupos, TimeSpan.FromHours(6));
             }
 
             return Ok(grupos);
         }
 
         /// <summary>
-        /// Busca ejercicios en ExerciseDB V2.
-        /// <paramref name="grupo"/> = body part (ej. Chest).
+        /// Busca ejercicios (GIF) en ExerciseDB V1 free.
+        /// <paramref name="grupo"/> = body part (ej. chest).
         /// </summary>
         [HttpGet]
         public async Task<ActionResult<IEnumerable<EjercicioCatalogoDto>>> Buscar(
@@ -75,19 +65,11 @@ namespace Controladores.Personalizado
                 return Forbid();
             }
 
-            if (!_exerciseDb.EstaConfigurado)
-            {
-                return StatusCode(StatusCodes.Status503ServiceUnavailable, new
-                {
-                    mensaje = "Falta configurar ExerciseDb:RapidApiKey (User Secrets o variables de entorno)."
-                });
-            }
-
             var termino = string.IsNullOrWhiteSpace(q) ? null : q.Trim();
             var bodyPart = string.IsNullOrWhiteSpace(grupo) ? null : grupo.Trim();
 
             var claveMemoria =
-                $"edb:v2:g{bodyPart?.ToLowerInvariant() ?? "*"}:{termino?.ToLowerInvariant() ?? "*"}";
+                $"edb:v1free:g{bodyPart?.ToLowerInvariant() ?? "*"}:{termino?.ToLowerInvariant() ?? "*"}";
             if (_cache.TryGetValue(claveMemoria, out List<EjercicioCatalogoDto>? memorizados)
                 && memorizados is { Count: > 0 })
             {
@@ -98,7 +80,7 @@ namespace Controladores.Personalizado
                 .ToList();
             if (remotos.Count > 0)
             {
-                _cache.Set(claveMemoria, remotos, TimeSpan.FromMinutes(15));
+                _cache.Set(claveMemoria, remotos, TimeSpan.FromMinutes(30));
             }
 
             return Ok(remotos);

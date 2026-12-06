@@ -21,3 +21,6 @@ services:
       # Ejemplo: https://coachapp-web.onrender.com,http://localhost:5173
       - key: Cors__Origenes
         sync: false
+      # X-RapidAPI-Key de ExerciseDB V2 (AscendAPI).
+      - key: ExerciseDb__RapidApiKey
+        sync: false

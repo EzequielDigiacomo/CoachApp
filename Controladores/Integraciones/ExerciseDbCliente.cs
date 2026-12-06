@@ -1,17 +1,22 @@
 using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Entidades.DTOs;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
 namespace Controladores.Integraciones
 {
     /// <summary>
-    /// Cliente ExerciseDB V2 vía RapidAPI.
-    /// No persistimos resultados en DB (términos AscendAPI: fetch en vivo).
+    /// ExerciseDB V1 free (oss.exercisedb.dev): GIFs sin API key.
+    /// Uso no comercial / prototipo según términos AscendAPI.
     /// </summary>
     public class ExerciseDbCliente : IExerciseDbCliente
     {
+        private static readonly JsonSerializerOptions JsonOpts = new()
+        {
+            PropertyNameCaseInsensitive = true
+        };
+
         private static readonly Dictionary<string, string> EtiquetasEs = new(StringComparer.OrdinalIgnoreCase)
         {
             ["chest"] = "Pecho",
@@ -21,73 +26,60 @@ namespace Controladores.Integraciones
             ["lower arms"] = "Antebrazos",
             ["upper legs"] = "Piernas (superior)",
             ["lower legs"] = "Pantorrillas",
-            ["waist"] = "Abdomen / Cintura",
+            ["waist"] = "Abdomen",
             ["cardio"] = "Cardio",
             ["neck"] = "Cuello",
-            ["abs"] = "Abdomen",
-            ["arms"] = "Brazos",
-            ["legs"] = "Piernas",
-            ["calves"] = "Pantorrillas",
         };
+
+        private static readonly string[] GruposFallback =
+        [
+            "chest", "back", "shoulders", "upper arms", "lower arms",
+            "upper legs", "lower legs", "waist", "cardio", "neck"
+        ];
 
         private readonly HttpClient _http;
         private readonly ILogger<ExerciseDbCliente> _logger;
-        private readonly string? _apiKey;
 
-        public ExerciseDbCliente(
-            HttpClient http,
-            IConfiguration configuration,
-            ILogger<ExerciseDbCliente> logger)
+        public ExerciseDbCliente(HttpClient http, ILogger<ExerciseDbCliente> logger)
         {
             _http = http;
             _logger = logger;
-            _apiKey = configuration["ExerciseDb:RapidApiKey"];
-            if (string.IsNullOrWhiteSpace(_apiKey))
-            {
-                _apiKey = configuration["ExerciseDb__RapidApiKey"];
-            }
         }
-
-        public bool EstaConfigurado => !string.IsNullOrWhiteSpace(_apiKey);
 
         public async Task<IReadOnlyList<GrupoMuscularDto>> ListarGruposAsync(
             CancellationToken cancellationToken = default)
         {
-            if (!EstaConfigurado)
-            {
-                return Array.Empty<GrupoMuscularDto>();
-            }
-
             try
             {
-                using var request = CrearRequest(HttpMethod.Get, "/api/v1/bodyparts");
-                using var response = await _http.SendAsync(request, cancellationToken);
+                using var response = await _http.GetAsync("/api/v1/bodyparts", cancellationToken);
                 if (!response.IsSuccessStatusCode)
                 {
-                    _logger.LogWarning(
-                        "ExerciseDB bodyparts falló: {Status}", response.StatusCode);
-                    return Array.Empty<GrupoMuscularDto>();
+                    _logger.LogWarning("ExerciseDB bodyparts {Status}", response.StatusCode);
+                    return GruposPorDefecto();
                 }
 
-                var payload = await response.Content.ReadFromJsonAsync<EdbLista<EdbBodyPart>>(
-                    cancellationToken);
+                await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+                using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
+                var nombres = ExtraerNombresBodyParts(doc.RootElement);
+                if (nombres.Count == 0)
+                {
+                    return GruposPorDefecto();
+                }
 
-                var items = payload?.Data ?? new List<EdbBodyPart>();
-                return items
-                    .Where(b => !string.IsNullOrWhiteSpace(b.Name))
-                    .Select(b => new GrupoMuscularDto
+                return nombres
+                    .Select(n => new GrupoMuscularDto
                     {
-                        Id = b.Name!,
-                        NombreOriginal = b.Name!,
-                        Nombre = EtiquetaEs(b.Name!)
+                        Id = n,
+                        NombreOriginal = n,
+                        Nombre = EtiquetaEs(n)
                     })
                     .OrderBy(g => g.Nombre)
                     .ToList();
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "No se pudieron listar bodyparts de ExerciseDB.");
-                return Array.Empty<GrupoMuscularDto>();
+                _logger.LogWarning(ex, "No se pudieron listar bodyparts de ExerciseDB free.");
+                return GruposPorDefecto();
             }
         }
 
@@ -96,63 +88,153 @@ namespace Controladores.Integraciones
             string? bodyPart = null,
             CancellationToken cancellationToken = default)
         {
-            if (!EstaConfigurado)
-            {
-                return Array.Empty<EjercicioCatalogoDto>();
-            }
-
             try
             {
-                var partes = new List<string> { "limit=25" };
-                if (!string.IsNullOrWhiteSpace(bodyPart))
+                string path;
+                if (!string.IsNullOrWhiteSpace(bodyPart) && string.IsNullOrWhiteSpace(q))
                 {
-                    partes.Add($"bodyParts={Uri.EscapeDataString(bodyPart.Trim())}");
+                    var segmento = Uri.EscapeDataString(bodyPart.Trim());
+                    path = $"/api/v1/bodyparts/{segmento}/exercises?limit=25&offset=0";
+                }
+                else if (!string.IsNullOrWhiteSpace(q) && string.IsNullOrWhiteSpace(bodyPart))
+                {
+                    path =
+                        $"/api/v1/exercises/search?q={Uri.EscapeDataString(q.Trim())}&limit=25&offset=0&threshold=0.3";
+                }
+                else
+                {
+                    var partes = new List<string> { "limit=25", "offset=0" };
+                    if (!string.IsNullOrWhiteSpace(q))
+                    {
+                        partes.Add($"search={Uri.EscapeDataString(q.Trim())}");
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(bodyPart))
+                    {
+                        partes.Add($"bodyParts={Uri.EscapeDataString(bodyPart.Trim())}");
+                    }
+
+                    path = $"/api/v1/exercises/filter?{string.Join("&", partes)}";
                 }
 
-                if (!string.IsNullOrWhiteSpace(q))
-                {
-                    partes.Add($"name={Uri.EscapeDataString(q.Trim())}");
-                }
-
-                var path = $"/api/v1/exercises?{string.Join("&", partes)}";
-                using var request = CrearRequest(HttpMethod.Get, path);
-                using var response = await _http.SendAsync(request, cancellationToken);
+                using var response = await _http.GetAsync(path, cancellationToken);
                 if (!response.IsSuccessStatusCode)
                 {
-                    var cuerpo = await response.Content.ReadAsStringAsync(cancellationToken);
-                    _logger.LogWarning(
-                        "ExerciseDB exercises falló: {Status} {Body}",
-                        response.StatusCode,
-                        Truncar(cuerpo, 300));
+                    _logger.LogWarning("ExerciseDB buscar {Status} path={Path}", response.StatusCode, path);
+                    if (!string.IsNullOrWhiteSpace(bodyPart))
+                    {
+                        return await BuscarFiltroSimpleAsync(q, bodyPart, cancellationToken);
+                    }
+
                     return Array.Empty<EjercicioCatalogoDto>();
                 }
 
                 var payload = await response.Content.ReadFromJsonAsync<EdbLista<EdbExercise>>(
-                    cancellationToken);
+                    JsonOpts, cancellationToken);
 
-                return (payload?.Data ?? new List<EdbExercise>())
-                    .Select(Mapear)
-                    .Where(e => !string.IsNullOrWhiteSpace(e.Nombre))
-                    .OrderByDescending(e => !string.IsNullOrWhiteSpace(e.VideoUrl))
-                    .ThenBy(e => e.Nombre)
-                    .ToList();
+                return MapearLista(payload?.Data);
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "No se pudo consultar ExerciseDB.");
+                _logger.LogWarning(ex, "No se pudo consultar ExerciseDB free.");
                 return Array.Empty<EjercicioCatalogoDto>();
             }
         }
 
-        private HttpRequestMessage CrearRequest(HttpMethod method, string path)
+        private async Task<IReadOnlyList<EjercicioCatalogoDto>> BuscarFiltroSimpleAsync(
+            string? q,
+            string bodyPart,
+            CancellationToken cancellationToken)
         {
-            var request = new HttpRequestMessage(method, path);
-            request.Headers.TryAddWithoutValidation("X-RapidAPI-Key", _apiKey);
-            request.Headers.TryAddWithoutValidation(
-                "X-RapidAPI-Host",
-                "edb-with-videos-and-images-by-ascendapi.p.rapidapi.com");
-            return request;
+            try
+            {
+                var path =
+                    $"/api/v1/exercises/bodyparts?bodyParts={Uri.EscapeDataString(bodyPart.Trim())}&limit=25";
+                using var response = await _http.GetAsync(path, cancellationToken);
+                if (!response.IsSuccessStatusCode)
+                {
+                    return Array.Empty<EjercicioCatalogoDto>();
+                }
+
+                var payload = await response.Content.ReadFromJsonAsync<EdbLista<EdbExercise>>(
+                    JsonOpts, cancellationToken);
+                var lista = MapearLista(payload?.Data);
+                if (string.IsNullOrWhiteSpace(q))
+                {
+                    return lista;
+                }
+
+                var termino = q.Trim();
+                return lista
+                    .Where(e => e.Nombre.Contains(termino, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Fallback bodyparts de ExerciseDB falló.");
+                return Array.Empty<EjercicioCatalogoDto>();
+            }
         }
+
+        private static List<EjercicioCatalogoDto> MapearLista(List<EdbExercise>? data) =>
+            (data ?? new List<EdbExercise>())
+                .Select(Mapear)
+                .Where(e => !string.IsNullOrWhiteSpace(e.Nombre))
+                .OrderByDescending(e => !string.IsNullOrWhiteSpace(e.ImagenUrl))
+                .ThenBy(e => e.Nombre)
+                .ToList();
+
+        private static List<string> ExtraerNombresBodyParts(JsonElement root)
+        {
+            var nombres = new List<string>();
+            JsonElement data = root;
+            if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("data", out var d))
+            {
+                data = d;
+            }
+
+            if (data.ValueKind != JsonValueKind.Array)
+            {
+                return nombres;
+            }
+
+            foreach (var item in data.EnumerateArray())
+            {
+                if (item.ValueKind == JsonValueKind.String)
+                {
+                    var s = item.GetString();
+                    if (!string.IsNullOrWhiteSpace(s))
+                    {
+                        nombres.Add(s.Trim());
+                    }
+                }
+                else if (item.ValueKind == JsonValueKind.Object)
+                {
+                    if (item.TryGetProperty("name", out var name) ||
+                        item.TryGetProperty("bodyPart", out name) ||
+                        item.TryGetProperty("bodyPartName", out name))
+                    {
+                        var s = name.GetString();
+                        if (!string.IsNullOrWhiteSpace(s))
+                        {
+                            nombres.Add(s.Trim());
+                        }
+                    }
+                }
+            }
+
+            return nombres.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        }
+
+        private static IReadOnlyList<GrupoMuscularDto> GruposPorDefecto() =>
+            GruposFallback
+                .Select(n => new GrupoMuscularDto
+                {
+                    Id = n,
+                    NombreOriginal = n,
+                    Nombre = EtiquetaEs(n)
+                })
+                .ToList();
 
         private static string EtiquetaEs(string nombre) =>
             EtiquetasEs.TryGetValue(nombre.Trim(), out var es) ? es : Capitalizar(nombre);
@@ -180,10 +262,7 @@ namespace Controladores.Integraciones
                 (e.Equipments ?? Enumerable.Empty<string>())
                     .Where(x => !string.IsNullOrWhiteSpace(x)));
 
-            var imagen = e.ImageUrls?.P360
-                ?? e.ImageUrls?.P480
-                ?? e.ImageUrl;
-
+            var gif = e.GifUrl;
             return new EjercicioCatalogoDto
             {
                 Id = e.ExerciseId ?? string.Empty,
@@ -192,13 +271,10 @@ namespace Controladores.Integraciones
                 CategoriaId = body,
                 Musculos = string.IsNullOrWhiteSpace(musculos) ? null : musculos,
                 Equipamiento = string.IsNullOrWhiteSpace(equipo) ? null : equipo,
-                ImagenUrl = string.IsNullOrWhiteSpace(imagen) ? null : imagen,
-                VideoUrl = string.IsNullOrWhiteSpace(e.VideoUrl) ? null : e.VideoUrl
+                ImagenUrl = string.IsNullOrWhiteSpace(gif) ? null : gif,
+                VideoUrl = null
             };
         }
-
-        private static string Truncar(string texto, int max) =>
-            texto.Length <= max ? texto : texto[..max] + "…";
 
         private sealed class EdbLista<T>
         {
@@ -209,15 +285,6 @@ namespace Controladores.Integraciones
             public List<T>? Data { get; set; }
         }
 
-        private sealed class EdbBodyPart
-        {
-            [JsonPropertyName("name")]
-            public string? Name { get; set; }
-
-            [JsonPropertyName("imageUrl")]
-            public string? ImageUrl { get; set; }
-        }
-
         private sealed class EdbExercise
         {
             [JsonPropertyName("exerciseId")]
@@ -225,6 +292,9 @@ namespace Controladores.Integraciones
 
             [JsonPropertyName("name")]
             public string? Name { get; set; }
+
+            [JsonPropertyName("gifUrl")]
+            public string? GifUrl { get; set; }
 
             [JsonPropertyName("equipments")]
             public List<string>? Equipments { get; set; }
@@ -237,30 +307,6 @@ namespace Controladores.Integraciones
 
             [JsonPropertyName("secondaryMuscles")]
             public List<string>? SecondaryMuscles { get; set; }
-
-            [JsonPropertyName("imageUrl")]
-            public string? ImageUrl { get; set; }
-
-            [JsonPropertyName("imageUrls")]
-            public EdbImageUrls? ImageUrls { get; set; }
-
-            [JsonPropertyName("videoUrl")]
-            public string? VideoUrl { get; set; }
-        }
-
-        private sealed class EdbImageUrls
-        {
-            [JsonPropertyName("360p")]
-            public string? P360 { get; set; }
-
-            [JsonPropertyName("480p")]
-            public string? P480 { get; set; }
-
-            [JsonPropertyName("720p")]
-            public string? P720 { get; set; }
-
-            [JsonPropertyName("1080p")]
-            public string? P1080 { get; set; }
         }
     }
 }

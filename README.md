@@ -28,9 +28,10 @@ dotnet user-secrets set "Jwt:Key" "UNA_CLAVE_DE_AL_MENOS_32_CARACTERES!!"
 dotnet user-secrets set "SuperAdmin:NombreUsuario" "superadmin"
 dotnet user-secrets set "SuperAdmin:Password" "TuPasswordSegura!"
 dotnet user-secrets set "SuperAdmin:Email" "superadmin@coachapp.local"
+dotnet user-secrets set "ExerciseDb:RapidApiKey" "TU_X_RAPIDAPI_KEY"
 ```
 
-Producción (Render): variables `ConnectionStrings__DefaultConnection`, `Jwt__Key`, `Cors__Origenes`, `SuperAdmin__*`.
+Producción (Render): variables `ConnectionStrings__DefaultConnection`, `Jwt__Key`, `Cors__Origenes`, `SuperAdmin__*`, `ExerciseDb__RapidApiKey`.
 
 ## Arranque
 

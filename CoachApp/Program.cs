@@ -117,10 +117,10 @@ try
         cliente.DefaultRequestHeaders.UserAgent.ParseAdd("CoachApp/1.0");
     });
 
+    // ExerciseDB V1 free (GIF). Sin API key. Uso no comercial / prototipo.
     builder.Services.AddHttpClient<IExerciseDbCliente, ExerciseDbCliente>(cliente =>
     {
-        cliente.BaseAddress = new Uri(
-            "https://edb-with-videos-and-images-by-ascendapi.p.rapidapi.com");
+        cliente.BaseAddress = new Uri("https://oss.exercisedb.dev");
         cliente.Timeout = TimeSpan.FromSeconds(30);
         cliente.DefaultRequestHeaders.UserAgent.ParseAdd("CoachApp/1.0");
     });

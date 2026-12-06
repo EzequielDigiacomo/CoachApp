@@ -2,11 +2,9 @@ using Entidades.DTOs;
 
 namespace Controladores.Integraciones
 {
-    /// <summary>Catálogo ExerciseDB V2 (AscendAPI / RapidAPI) con video MP4.</summary>
+    /// <summary>Catálogo ExerciseDB V1 free (GIF 180p, sin API key).</summary>
     public interface IExerciseDbCliente
     {
-        bool EstaConfigurado { get; }
-
         Task<IReadOnlyList<GrupoMuscularDto>> ListarGruposAsync(
             CancellationToken cancellationToken = default);
 
