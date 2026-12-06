@@ -20,7 +20,9 @@ namespace Entidades
         [Required, MaxLength(200)]
         public string Nombre { get; set; } = string.Empty;
 
-        public int SeriesObjetivo { get; set; } = 3;
+        /// <summary>Texto libre: "3", "80 90 100", "serie1 80 serie2 90", etc.</summary>
+        [Required, MaxLength(80)]
+        public string SeriesObjetivo { get; set; } = "3";
 
         /// <summary>Texto libre: "10", "8-12", etc.</summary>
         [MaxLength(40)]

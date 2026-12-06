@@ -38,7 +38,7 @@ namespace Entidades.DTOs
         public int Orden { get; set; }
         public string? EjercicioExternoId { get; set; }
         public string Nombre { get; set; } = string.Empty;
-        public int SeriesObjetivo { get; set; }
+        public string SeriesObjetivo { get; set; } = "3";
         public string? RepsObjetivo { get; set; }
         public int? DescansoSegundos { get; set; }
         public string? Notas { get; set; }
@@ -99,8 +99,8 @@ namespace Entidades.DTOs
         [Required, MaxLength(200)]
         public string Nombre { get; set; } = string.Empty;
 
-        [Range(1, 50)]
-        public int SeriesObjetivo { get; set; } = 3;
+        [Required, MaxLength(80)]
+        public string SeriesObjetivo { get; set; } = "3";
 
         [MaxLength(40)]
         public string? RepsObjetivo { get; set; }
@@ -121,8 +121,8 @@ namespace Entidades.DTOs
         [Required, MaxLength(200)]
         public string Nombre { get; set; } = string.Empty;
 
-        [Range(1, 50)]
-        public int SeriesObjetivo { get; set; } = 3;
+        [Required, MaxLength(80)]
+        public string SeriesObjetivo { get; set; } = "3";
 
         [MaxLength(40)]
         public string? RepsObjetivo { get; set; }

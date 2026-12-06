@@ -276,7 +276,9 @@ namespace Controladores.Personalizado
                     ? null
                     : request.EjercicioExternoId.Trim(),
                 Nombre = request.Nombre.Trim(),
-                SeriesObjetivo = request.SeriesObjetivo,
+                SeriesObjetivo = string.IsNullOrWhiteSpace(request.SeriesObjetivo)
+                    ? "3"
+                    : request.SeriesObjetivo.Trim(),
                 RepsObjetivo = string.IsNullOrWhiteSpace(request.RepsObjetivo)
                     ? null
                     : request.RepsObjetivo.Trim(),
@@ -308,7 +310,9 @@ namespace Controladores.Personalizado
                 ? null
                 : request.EjercicioExternoId.Trim();
             ejercicio.Nombre = request.Nombre.Trim();
-            ejercicio.SeriesObjetivo = request.SeriesObjetivo;
+            ejercicio.SeriesObjetivo = string.IsNullOrWhiteSpace(request.SeriesObjetivo)
+                ? "3"
+                : request.SeriesObjetivo.Trim();
             ejercicio.RepsObjetivo = string.IsNullOrWhiteSpace(request.RepsObjetivo)
                 ? null
                 : request.RepsObjetivo.Trim();

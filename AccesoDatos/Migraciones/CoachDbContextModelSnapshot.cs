@@ -713,8 +713,10 @@ namespace AccesoDatos.Migraciones
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)");
 
-                    b.Property<int>("SeriesObjetivo")
-                        .HasColumnType("integer");
+                    b.Property<string>("SeriesObjetivo")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
 
                     b.HasKey("Id");
 

@@ -405,6 +405,7 @@ namespace AccesoDatos
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.EjercicioExternoId).HasMaxLength(64);
                 entity.Property(e => e.Nombre).HasMaxLength(200);
+                entity.Property(e => e.SeriesObjetivo).HasMaxLength(80);
                 entity.Property(e => e.RepsObjetivo).HasMaxLength(40);
                 entity.Property(e => e.Notas).HasMaxLength(500);
                 entity.HasIndex(e => new { e.PlanDiaId, e.Orden });
